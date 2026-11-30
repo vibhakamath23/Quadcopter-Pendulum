@@ -46,6 +46,7 @@ B(10:12,:) = B_nu;
 
 % set up C matrix
 C = eye(14);
+C6 = zeros(6,14);  C6(sub2ind([6 14], 1:6, [1 2 3 7 8 9])) = 1;   % x y z phi theta psi
 
 % set up D matrix
 D = 0;

@@ -13,11 +13,25 @@ p.Ixx = 0.0213;     % kg*m^2, body inertia about x_B
 p.Iyy = 0.0213;     % kg*m^2, body inertia about y_B
 p.Izz = 0.0282;     % kg*m^2, body inertia about z_B
 p.kD = 0.25;        % kg/s, linear translation drag coefficient
+p.omegaMax = 500;              % rad/s
+p.w2Max = p.omegaMax^2;        % saturation acts on omega^2
+p.w2Min = -p.omegaMax^2;                   
+p.Ts    = 0.01;
 
-% waypoints
-p.xwaypoint = [1, -1, 0, 0, 0, 0];
-p.ywaypoint = [0, 0, 1, -1, 0, 0];
-p.zwaypoint = [0, 0, 0, 0, 1, -1];
+p.omega2u = [p.k p.k p.k p.k; p.L*p.k 0 -p.L*p.k 0; 0 p.L*p.k 0 -p.L*p.k; p.b -p.b p.b -p.b];
+p.u2omega = inv(p.omega2u);    
+
+% 8 competition points 
+% needs to be reordered for shortest path 
+
+p.wp  = [8 7 5 3 8 3 6 9 0;
+         3 9 1 8 2 2 5 6 0;
+         5 10 1 3 9 3 4 5 0];
+p.nwp = size(p.wp,2);
+
+p.waypointx = p.wp(1, :);
+p.waypointy = p.wp(2, :);
+p.waypointz = p.wp(3, :);
 
 % save parameters
 save('parameters.mat',"p")
