@@ -24,9 +24,9 @@ p.u2omega = inv(p.omega2u);
 % 8 competition points 
 % needs to be reordered for shortest path 
 
-p.wp  = [8 7 5 3 8 3 6 9 0;
-         3 9 1 8 2 2 5 6 0;
-         5 10 1 3 9 3 4 5 0];
+p.wp = [3  3  7  8  8  9  6  5  0;
+        2  8  9  2  3  6  5  1  0;
+        3   3  10   9   5   5   4   1   0];
 p.nwp = size(p.wp,2);
 
 p.waypointx = p.wp(1, :);
