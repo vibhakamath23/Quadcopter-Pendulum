@@ -1,4 +1,15 @@
-function plot_lin_sys(tStep,xStep,uStep)
+function plot_lin_sys(tStep,xStep,uStep,tU)
+    % tU (optional): time vector for uStep. In the Simulink models the states are
+    % logged at every solver step but u is logged at the controller rate (Ts), so
+    % the two can have different lengths. If tU is omitted and the lengths differ,
+    % u is assumed uniformly sampled over the same time span.
+    if nargin < 4 || isempty(tU)
+        if size(uStep,1) == numel(tStep)
+            tU = tStep;
+        else
+            tU = linspace(tStep(1), tStep(end), size(uStep,1)).';
+        end
+    end
     stateLabels = {'$x$','$y$','$z$', ...
         '$\dot{x}$','$\dot{y}$','$\dot{z}$', ...
         '$\phi$','$\theta$','$\psi$', ...
@@ -22,10 +33,10 @@ function plot_lin_sys(tStep,xStep,uStep)
     subplot(3,2,6)
     c = lines(4);
     yyaxis left
-    h1 = plot(tStep, uStep(:,1), 'Color', c(1,:), 'LineWidth', 1.5);
+    h1 = plot(tU, uStep(:,1), 'Color', c(1,:), 'LineWidth', 1.5);
     ylabel('$u_T$', 'Interpreter','latex')
     yyaxis right
-    h2 = plot(tStep, uStep(:,2:4), 'LineWidth', 1.2);
+    h2 = plot(tU, uStep(:,2:4), 'LineWidth', 1.2);
     set(h2, {'Color'}, num2cell(c(2:4,:), 2));
     ylabel('$u_\phi$ - $u_\psi$', 'Interpreter','latex')
     xlabel('Time (s)')

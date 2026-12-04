@@ -9,21 +9,26 @@ m = size(B,2); % 4 control inputs
 % 6-state measurement matrix (x, y, z, phi, theta, psi)
 C = zeros(6, 14);
 C(sub2ind([6 14], 1:6, [1 2 3 7 8 9])) = 1;
-p = size(C, 1); % 6 measured outputs
-D = zeros(p, m); % 6x4 feedthrough matrix matching C
+ny = size(C, 1); % 6 measured outputs (not "p", which would clobber the parameter struct)
+D = zeros(ny, m); % 6x4 feedthrough matrix matching C
 
-%% Design LQR Controller (same as lqr_controller.m)
+%% Design LQR Controller
+% Weights tuned for minimum waypoint-mission time with the observer in the loop
+% (robust choice: use dmax = 0.30 in drone_simulation; ~165 s mission). Selected from a
+% ~310-design search on the nonlinear model; each candidate had to finish the mission at
+% dmax and dmax+0.05, and with body inertia x0.8/x1.2 and pendulum length x0.9/x1.1.
+% Previous weights: Q = [100 15 2.5 0.75 2 0.75], R = [10 0.75] (169 s nominal, not robust).
 Q_lqr = eye(n);
-Q_lqr(1:3,1:3) = 50 * Q_lqr(1:3,1:3); % position scaling
-Q_lqr(4:6,4:6) = 25 * Q_lqr(4:6,4:6); % velocity scaling
-Q_lqr(7:9,7:9) = 2.5 * Q_lqr(7:9,7:9); % attitude scaling
-Q_lqr(10:12,10:12) = 0.75 * Q_lqr(10:12,10:12); % attitude rate scaling
-Q_lqr(13,13) = 2 * Q_lqr(13,13); % pendulum position scaling
+Q_lqr(1:3,1:3) = 250 * Q_lqr(1:3,1:3); % position: high -> fast final settling onto each waypoint
+Q_lqr(4:6,4:6) = 70 * Q_lqr(4:6,4:6); % velocity: damping; keeps qvel/qpos ~0.3 so no overshoot
+Q_lqr(7:9,7:9) = 3.5 * Q_lqr(7:9,7:9); % attitude scaling
+Q_lqr(10:12,10:12) = 0.9 * Q_lqr(10:12,10:12); % attitude rate scaling
+Q_lqr(13,13) = 9 * Q_lqr(13,13); % pendulum angle: high -> pendulum stays near upright, where the observer model is accurate
 Q_lqr(14,14) = 0.5 * Q_lqr(14,14); % pendulum velocity scaling
 
 R_lqr = eye(m);
-R_lqr(1,1) = 10 * R_lqr(1,1); % total thrust scaling
-R_lqr(2:4,2:4) = 0.25 * R_lqr(2:4,2:4); % rotational velocity scaling
+R_lqr(1,1) = 3.5 * R_lqr(1,1); % total thrust: cheap -> quick altitude response
+R_lqr(2:4,2:4) = 0.3 * R_lqr(2:4,2:4); % torques: cheap -> stiff, fast attitude loop
 
 K = lqr(A, B, Q_lqr, R_lqr);
 
@@ -72,10 +77,15 @@ u_effort = -(K * x_estimated')';
 %% Call Modified Plotting Function
 plot_lin_sys_observer(t, x_actual, u_effort, x_estimated);
 
-cl    = eig(A - B*K);
-obs_s = 2.5*real(cl) + 1i*imag(cl);          % use 2-3x, not 5x
-obs_z = exp(obs_s*Ts);
-Ld    = place(Ad', C', obs_z)';              % 14x6
+% Discrete observer gain via Kalman filter with loop transfer recovery (LTR).
+% A pole-placed Ld (place with 2.5x LQR poles) left the pitch channel with only
+% ~±2% input-gain margin, so saturation/nonlinearity destabilized the nonlinear sim.
+% Fictitious process noise entering at the plant input (q*Bd*Bd') recovers
+% close to the full-state LQR margins (input gain ~0.37x to 1.94x stable).
+q_ltr = 1e4;                                  % 1e2-1e4 all work; larger = closer to LQR margins
+W     = q_ltr*(Bd*Bd') + 1e-4*eye(n);         % process noise covariance
+V     = eye(ny);                              % measurement noise covariance
+Ld    = Ad * dlqe(Ad, eye(n), C, W, V);       % 14x6, predictor form: xhat+ = Ad xhat + Bd u + Ld(y - C xhat)
 disp(max(abs(eig(Ad - Ld*C))))               % must be < 1
 
 save('lqr_observer.mat','K','L','Ld','C','Ts')

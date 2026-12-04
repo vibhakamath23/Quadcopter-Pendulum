@@ -90,6 +90,33 @@ disp('State-feedback gain matrix:');
 disp(K)
 save('eigval_controller.mat', 'K')
 
+%% 6b. Pole set for use WITH the observer
+% The poles above work well with full-state feedback (~35 s mission at dmax = 2) but
+% with the observer they only survive dmax = 0.1 (~320 s). Their x/pendulum pair
+% -2.3 +- 4.6i is lightly damped (zeta = 0.45): the pendulum swings, and the observer,
+% which infers alpha from a linear model, mis-estimates it at larger swings.
+% These poles follow the structure of the tuned LQR:
+%   - slow, non-oscillatory position poles (-2): smooth approach to each waypoint
+%   - a well-damped pair at -7 +- 7i (zeta = 0.71): pendulum/attitude settles without ringing
+%   - a fast pole (-80): stiff attitude loop
+% Selected from ~270 candidates on the nonlinear mission with the observer; with
+% dmax = 0.275 it takes ~173 s and still finishes with body inertia x0.8/x1.2 and
+% pendulum length x0.9/x1.1. It is slower than the poles above with full-state feedback.
+poles_x_obs   = [-2.0, -4.0, -4.5, -7.0+7.0i, -7.0-7.0i, -80.0];
+poles_y_obs   = [-2.0, -7.0+7.0i, -7.0-7.0i, -80.0];
+poles_z_obs   = [-2.0+0.9i, -2.0-0.9i];
+poles_psi_obs = [-5.0, -60.0];
+
+K_obs = zeros(m, n);
+K_obs(1, idx_z)   = place(A(idx_z, idx_z),     B(idx_z, 1),   poles_z_obs);
+K_obs(2, idx_y)   = place(A(idx_y, idx_y),     B(idx_y, 2),   poles_y_obs);
+K_obs(3, idx_x)   = place(A(idx_x, idx_x),     B(idx_x, 3),   poles_x_obs);
+K_obs(4, idx_psi) = place(A(idx_psi, idx_psi), B(idx_psi, 4), poles_psi_obs);
+disp('State-feedback gain matrix for use with the observer:');
+disp(K_obs)
+obsGains.K = K_obs;
+save('eigval_observer_controller.mat', '-struct', 'obsGains')   % loads as variable K
+
 %% 7. Model Characterization
 xref = [1, 0, 0;
     -1, 0, 0;
