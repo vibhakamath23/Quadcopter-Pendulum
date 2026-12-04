@@ -1,7 +1,9 @@
 %% LQR + Full-Order Observer Design (14-State System, 6 Measured Outputs)
+projRoot = fileparts(fileparts(mfilename('fullpath')));   % project folder (this file is one level down)
+addpath(projRoot); setup_paths();                           % adds Controllers, Models, Parameters, ... to the path
 
 % Load system (n = 14)
-load('linear_system.mat') 
+load(fullfile(projRoot, 'Models', 'linear_system.mat'))
 A = sys.A; B = sys.B;
 n = size(A,1); % 14
 m = size(B,2); % 4 control inputs
@@ -88,4 +90,4 @@ V     = eye(ny);                              % measurement noise covariance
 Ld    = Ad * dlqe(Ad, eye(n), C, W, V);       % 14x6, predictor form: xhat+ = Ad xhat + Bd u + Ld(y - C xhat)
 disp(max(abs(eig(Ad - Ld*C))))               % must be < 1
 
-save('lqr_observer.mat','K','L','Ld','C','Ts')
+save(fullfile(projRoot, 'Controllers', 'lqr_observer.mat'), 'K', 'L', 'Ld', 'C', 'Ts')

@@ -1,6 +1,8 @@
 %% Eigenvalue Placement Controller Design
 clear; clc; close all
-load('linear_system.mat')
+projRoot = fileparts(fileparts(mfilename('fullpath')));   % project folder (this file is one level down)
+addpath(projRoot); setup_paths();                           % adds Controllers, Models, Parameters, ... to the path
+load(fullfile(projRoot, 'Models', 'linear_system.mat'))
 A = sys.A;  B = sys.B;  C = sys.C;  D = sys.D;
 n = size(A,1);  m = size(B,2);
 
@@ -88,7 +90,7 @@ disp(table(stateLabels', max(abs(X))', 'VariableNames',{'State','Peak'}))
 %% 6. Feedback Gain Matrix
 disp('State-feedback gain matrix:');
 disp(K)
-save('eigval_controller.mat', 'K')
+save(fullfile(projRoot, 'Controllers', 'eigval_controller.mat'), 'K')
 
 %% 6b. Pole set for use WITH the observer
 % The poles above work well with full-state feedback (~35 s mission at dmax = 2) but
@@ -115,7 +117,7 @@ K_obs(4, idx_psi) = place(A(idx_psi, idx_psi), B(idx_psi, 4), poles_psi_obs);
 disp('State-feedback gain matrix for use with the observer:');
 disp(K_obs)
 obsGains.K = K_obs;
-save('eigval_observer_controller.mat', '-struct', 'obsGains')   % loads as variable K
+save(fullfile(projRoot, 'Controllers', 'eigval_observer_controller.mat'), '-struct', 'obsGains')   % loads as variable K
 
 %% 7. Model Characterization
 xref = [1, 0, 0;

@@ -7,7 +7,7 @@ function dronePendulumSimulation2(states, time, p)
         p.l = 0.5;
     end
 
-    v = VideoWriter('drone_pendulum2.mp4','MPEG-4');
+    v = VideoWriter(fullfile(fileparts(mfilename('fullpath')), 'drone_pendulum2.mp4'), 'MPEG-4')   % saved in Visualization/;
     open(v);
 
     %------------------------------------------------------------

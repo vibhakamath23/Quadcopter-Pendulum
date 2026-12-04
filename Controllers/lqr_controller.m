@@ -1,6 +1,8 @@
 %% LQR Controller Design
 clear; clc; close all
-load('linear_system.mat')
+projRoot = fileparts(fileparts(mfilename('fullpath')));   % project folder (this file is one level down)
+addpath(projRoot); setup_paths();                           % adds Controllers, Models, Parameters, ... to the path
+load(fullfile(projRoot, 'Models', 'linear_system.mat'))
 A = sys.A;  B = sys.B;  C = sys.C;  D = sys.D;
 n = size(A,1);  m = size(B,2);
 
@@ -52,4 +54,4 @@ t = 0:0.01:10;
 % xlabel('Time (s)');
 % ylabel('Control Action (u)');
 
-save('lqr_controller.mat', 'K')
+save(fullfile(projRoot, 'Controllers', 'lqr_controller.mat'), 'K')
